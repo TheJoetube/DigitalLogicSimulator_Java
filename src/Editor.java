@@ -10,32 +10,36 @@ import java.io.FileWriter;
 import java.io.Reader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.Map;
 
 import com.bethecoder.ascii_table.ASCIITable;
 import com.bethecoder.ascii_table.ASCIITableHeader;
 
 class Editor
 {
-    LinkedList<Chip> chipList;
+    Map<String,Chip> chipList;
+    LinkedList<Chip> chips;
 
     public Editor()
     {
-        chipList = new LinkedList<>();
+        chipList = new HashMap<>();
 
         //saveChipToFile(d);
-        Chip e = loadFromJson("Test");
+        /*Chip e = loadFromJson("Test");
         for(int i = 0; i < 5; i++) {
             e.getInput("In" + (i + 1)).activated = true;
-        }
+        }*/
         //runSimulation(e);
-        pinOut(e);
+        //pinOut(e);
         //System.out.println(e.getOutput("Out").activated);
-        printTruthTable(e);
+        //printTruthTable(e);
     }
 
     public void saveChipToFile(Chip c) {
         JSONObject json = new JSONObject();
+        json.put("uuid", c.id);
         json.put("name", c.name);
 
         JSONArray inputs = new JSONArray();
@@ -180,24 +184,12 @@ class Editor
                 }
                 getChip(name).addChip(getChip((String) chip.get("name")));
             } else {
-                Chip.Defaults defaultMode;
-                switch((String) chip.get("type")) {
-                    case "AND":
-                        defaultMode = Chip.Defaults.AND;
-                        break;
-
-                    case "OR":
-                        defaultMode = Chip.Defaults.OR;
-                        break;
-
-                    case "NOT":
-                        defaultMode = Chip.Defaults.NOT;
-                        break;
-
-                    default:
-                        defaultMode = Chip.Defaults.NONE;
-                        break;
-                }
+                Chip.Defaults defaultMode = switch ((String) chip.get("type")) {
+                    case "AND" -> Chip.Defaults.AND;
+                    case "OR" -> Chip.Defaults.OR;
+                    case "NOT" -> Chip.Defaults.NOT;
+                    default -> Chip.Defaults.NONE;
+                };
                 getChip(name).addChip(new Chip((String) chip.get("name"), defaultMode));
             }
         }
@@ -236,28 +228,18 @@ class Editor
     }
 
     public boolean isLoaded(String name) {
-        for(Chip p: chipList) {
-            if(p.name.equals(name)) {
-                return true;
-            }
-        }
-        return false;
+        return chipList.containsKey(name);
     }
 
     public void createChip(String name, Chip.Defaults mode)
     {
         Chip c = new Chip(name, mode);
-        chipList.add(c);
+        chipList.put(c.name, c);
     }
 
     public Chip getChip(String name)
     {
-        for(Chip c: chipList) {
-            if(c.name.equals(name)) {
-                return c;
-            }
-        }
-        throw new RuntimeException("No Chip with name: " + name);
+        return chipList.get(name);
     }
 
     public void runSimulation(Chip c)

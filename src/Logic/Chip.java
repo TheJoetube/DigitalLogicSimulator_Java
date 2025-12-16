@@ -1,5 +1,6 @@
 package Logic;
 import java.util.ArrayList;
+import java.util.UUID;
 
 public class Chip
 {
@@ -10,6 +11,7 @@ public class Chip
         NOT
     }
 
+    public UUID id;
     public String name;
     Defaults dMode = Defaults.NONE;
     public ArrayList<Chip> chips;
@@ -18,17 +20,9 @@ public class Chip
     public ArrayList<Pin> allPins;
     boolean editable = true;
 
-    public Chip(String pName)
-    {
-        name = pName;
-        chips = new ArrayList<>();
-        iPins = new ArrayList<>();
-        oPins = new ArrayList<>();
-        allPins = new ArrayList<>();
-    }
-
     public Chip(String pName, Defaults mode)
     {
+        id = UUID.randomUUID();
         name = pName;
         chips = new ArrayList<>();
         iPins = new ArrayList<>();
@@ -37,13 +31,8 @@ public class Chip
         setDefault(mode);
     }
 
-    public Chip callInputLogic() {
-        for(Pin p: iPins) {
-            for(Pin i: p.connectionsOut) {
-                i.activated = p.activated;
-            }
-        }
-        return this;   
+    public void setUUID(UUID id) {
+        this.id = id;
     }
 
     public Chip logic()
@@ -52,17 +41,17 @@ public class Chip
         switch(dMode) {
             case AND:
                 //oPins.getLast().activated = (iPins.getFirst().activated && iPins.getLast().activated);
-                oPins.get(0).activated = (iPins.get(0).activated && iPins.get(1).activated);
+                oPins.getFirst().activated = (iPins.get(0).activated && iPins.get(1).activated);
                 break;
 
             case NOT:
                 //oPins.getLast().activated = !iPins.getFirst().activated;
-                oPins.get(0).activated = !iPins.get(0).activated;
+                oPins.getFirst().activated = !iPins.getFirst().activated;
                 break;
 
             case OR:
                 //oPins.getLast().activated = (iPins.getFirst().activated || iPins.getLast().activated);
-                oPins.get(0).activated = (iPins.get(0).activated || iPins.get(1).activated);
+                oPins.getFirst().activated = (iPins.get(0).activated || iPins.get(1).activated);
                 break;
 
             case NONE:
@@ -94,7 +83,7 @@ public class Chip
         return this;
     }
 
-    public Chip connectIn(String startPin, String endChip, String endPin)
+    public Chip connectIn(UUID startPin, UUID endChip, UUID endPin)
     {
         Pin start = getPin(startPin);
         for(Pin p: getChip(endChip).iPins) {
@@ -107,7 +96,7 @@ public class Chip
         return this;
     }
 
-    public Chip connectOut(String startChip, String startPin, String endPin)
+    public Chip connectOut(UUID startChip, UUID startPin, UUID endPin)
     {
         Chip start = getChip(startChip);
         for(Pin p: oPins) {
@@ -120,7 +109,7 @@ public class Chip
         return this;
     }
 
-    public Chip interconnect(String startChip, String startPin, String endChip, String endPin)
+    public Chip interconnect(UUID startChip, UUID startPin, UUID endChip, UUID endPin)
     {
         Chip start = getChip(startChip);
         Chip end = getChip(endChip);
@@ -158,43 +147,43 @@ public class Chip
         return this;
     }
 
-    public Chip getChip(String name)
+    public Chip getChip(UUID id)
     {
         if(name == null) {
-            return this;
+            return null;
         }
         for(Chip c: chips) {
-            if(c.name.equals(name)) {
+            if(c.id.equals(id)) {
                 return c;
             }
         }
         throw new RuntimeException("No Chip with name: " + name);
     }
 
-    public Pin getInput(String name)
+    public Pin getInput(UUID id)
     {
         for(Pin p: iPins) {
-            if(p.name.equals(name)) {
+            if(p.id.equals(id)) {
                 return p;
             }
         }
         throw new RuntimeException("No input with name: " + name);
     }
 
-    public Pin getOutput(String name)
+    public Pin getOutput(UUID id)
     {
         for(Pin p: oPins) {
-            if(p.name.equals(name)) {
+            if(p.id.equals(id)) {
                 return p;
             }
         }
         throw new RuntimeException("No output with name: " + name);
     }
 
-    public Pin getPin(String name)
+    public Pin getPin(UUID id)
     {
         for(Pin p: allPins) {
-            if(p.name.equals(name)) {
+            if(p.id.equals(id)) {
                 return p;
             }
         }
