@@ -1,45 +1,39 @@
-import Logic.*;
+import logic.*;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 
-import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.Reader;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Map;
+import java.util.*;
 
 import com.bethecoder.ascii_table.ASCIITable;
 import com.bethecoder.ascii_table.ASCIITableHeader;
+import util.Logger;
+import util.Logger.Level;
 
 class Editor
 {
-    Map<String,Chip> chipList;
-    LinkedList<Chip> chips;
+    Map<UUID,Chip> chipList;
 
     public Editor()
     {
         chipList = new HashMap<>();
 
-        //saveChipToFile(d);
-        /*Chip e = loadFromJson("Test");
-        for(int i = 0; i < 5; i++) {
-            e.getInput("In" + (i + 1)).activated = true;
-        }*/
-        //runSimulation(e);
-        //pinOut(e);
-        //System.out.println(e.getOutput("Out").activated);
-        //printTruthTable(e);
+        loadFromJson("XOR");
+        for(UUID k: chipList.keySet()) {
+            printTruthTable(getChip(k));
+            pinOut(getChip(k));
+        }
     }
 
+    @SuppressWarnings("unchecked")
     public void saveChipToFile(Chip c) {
         JSONObject json = new JSONObject();
-        json.put("uuid", c.id);
+        json.put("id", c.id.toString());
         json.put("name", c.name);
 
         JSONArray inputs = new JSONArray();
@@ -58,9 +52,11 @@ class Editor
 
         JSONArray chipList = new JSONArray();
 
-        for(Chip internal: c.chips) {
+        for(UUID internalID: c.chips.keySet()) {
+            Chip internal = c.getChip(internalID);
             JSONObject chip = new JSONObject();
 
+            chip.put("id", internal.id.toString());
             chip.put("name", internal.name);
             chip.put("type", internal.getDMode().toString());
 
@@ -89,16 +85,16 @@ class Editor
             for (Pin connectedPin : pin.connectionsOut) {
                 JSONObject connection = new JSONObject();
 
-                // Format: "ChipName:PinName"
+                // Format: "ChipID:PinNAME"
                 String from;
                 String to;
 
                 if(pin.mode == Pin.PINMODE.INPUT) {
-                    from = pin.chip.name + ":" + pin.name;
-                    to = connectedPin.chip.name + ":" + connectedPin.name;
+                    from = pin.chip.id.toString() + ":" + pin.name;
+                    to = connectedPin.chip.id.toString() + ":" + connectedPin.name;
                 } else {
-                    from = connectedPin.chip.name + ":" + connectedPin.name;
-                    to = pin.chip.name + ":" + pin.name;
+                    from = connectedPin.chip.id.toString() + ":" + connectedPin.name;
+                    to = pin.chip.id.toString() + ":" + pin.name;
                 }
 
                 connection.put("from", from);
@@ -109,21 +105,22 @@ class Editor
             }
         }
 
-        for(Chip internal: c.chips) {
+        for(UUID internalID: c.chips.keySet()) {
+            Chip internal = c.chips.get(internalID);
             for (Pin pin : internal.oPins) {
                 for (Pin connectedPin : pin.connectionsOut) {
                     JSONObject connection = new JSONObject();
 
-                    // Format: "ChipName:PinName"
+                    // Format: "ChipID:PinNAME"
                     String from;
                     String to;
 
                     if(pin.mode == Pin.PINMODE.OUTPUT) {
-                        from = pin.chip.name + ":" + pin.name;
-                        to = connectedPin.chip.name + ":" + connectedPin.name;
+                        from = pin.chip.id.toString() + ":" + pin.name;
+                        to = connectedPin.chip.id.toString() + ":" + connectedPin.name;
                     } else {
-                        from = connectedPin.chip.name + ":" + connectedPin.name;
-                        to = pin.chip.name + ":" + pin.name;
+                        from = connectedPin.chip.id.toString() + ":" + connectedPin.name;
+                        to = pin.chip.id.toString() + ":" + pin.name;
                     }
 
                     connection.put("from", from);
@@ -141,7 +138,7 @@ class Editor
             file.write(json.toJSONString());
             file.close();
         } catch (IOException e) {
-            System.out.println(e);
+            Logger.log(Level.ERROR, getClass().getName(), "saveChipToFile", e.getMessage());
         }
     }
 
@@ -150,24 +147,28 @@ class Editor
         Reader reader = null;
         JSONObject json = null;
         String name;
+        UUID id;
         try 
         {
             reader = new FileReader("./Chips/" + fileName + ".json");
             json = (JSONObject) parser.parse(reader);
         } catch (IOException | ParseException e) {
-            e.printStackTrace();
-        } 
+            Logger.log(Level.ERROR, getClass().getName(), "loadFromJson", e.getMessage());
+        }
+
+        assert json != null;
         name = (String) json.get("name");
-        createChip(name, Chip.Defaults.NONE);
+        id = UUID.fromString((String) json.get("id"));
+        createChip(id, name, Chip.Defaults.NONE);
 
         JSONArray inputs = (JSONArray) json.get("inputs");
         JSONArray outputs = (JSONArray) json.get("outputs");
 
         for(Object s: inputs.toArray()) {
-            getChip(name).addInput(s.toString());
+            getChip(id).addInput(s.toString());
         }
         for(Object s: outputs.toArray()) {
-            getChip(name).addOutput(s.toString());
+            getChip(id).addOutput(s.toString());
         }
 
         JSONArray chipsArr = (JSONArray) json.get("internal_chips");
@@ -179,10 +180,10 @@ class Editor
 
         for(JSONObject chip: chips) {
             if(!chip.get("type").equals("AND") && !chip.get("type").equals("OR") && !chip.get("type").equals("NOT")) {
-                if(!isLoaded((String) chip.get("name"))) {
+                if(!isLoaded(UUID.fromString((String) chip.get("name")))) {
                     loadFromJson((String) chip.get("name"));
                 }
-                getChip(name).addChip(getChip((String) chip.get("name")));
+                getChip(id).addChip(getChip(UUID.fromString((String) chip.get("id"))));
             } else {
                 Chip.Defaults defaultMode = switch ((String) chip.get("type")) {
                     case "AND" -> Chip.Defaults.AND;
@@ -190,7 +191,7 @@ class Editor
                     case "NOT" -> Chip.Defaults.NOT;
                     default -> Chip.Defaults.NONE;
                 };
-                getChip(name).addChip(new Chip((String) chip.get("name"), defaultMode));
+                getChip(id).addChip(new Chip(UUID.fromString((String) chip.get("id")), (String) chip.get("name"), defaultMode));
             }
         }
 
@@ -208,38 +209,43 @@ class Editor
             String[] fromParts = from.split(":");
             String[] toParts = to.split(":");
 
-            if(fromParts[0].equals(name)) {
-                getChip(name).connectIn(fromParts[1], toParts[0], toParts[1]);
-            } else if(toParts[0].equals(name)) {
-                getChip(name).connectOut(fromParts[0], fromParts[1], toParts[1]);
+            if(fromParts[0].equals(id.toString())) {
+                getChip(id).connectIn(fromParts[1], UUID.fromString(toParts[0]), toParts[1]);
+            } else if(toParts[0].equals(id.toString())) {
+                getChip(id).connectOut(UUID.fromString(fromParts[0]), fromParts[1], toParts[1]);
             } else {
-                getChip(name).interconnect(fromParts[0], fromParts[1], toParts[0], toParts[1]);
+                getChip(id).interconnect(UUID.fromString(fromParts[0]), fromParts[1], UUID.fromString(toParts[0]), toParts[1]);
             }
         }
 
         try {
-            assert reader != null;
             reader.close();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            Logger.log(Level.ERROR, getClass().getName(), "loadFromFile", e.getMessage());
         }
 
-        return getChip(name);
+        return getChip(id);
     }
 
-    public boolean isLoaded(String name) {
-        return chipList.containsKey(name);
+    public boolean isLoaded(UUID id) {
+        return chipList.containsKey(id);
     }
 
     public void createChip(String name, Chip.Defaults mode)
     {
         Chip c = new Chip(name, mode);
-        chipList.put(c.name, c);
+        chipList.put(c.id, c);
     }
 
-    public Chip getChip(String name)
+    public void createChip(UUID id, String name, Chip.Defaults mode)
     {
-        return chipList.get(name);
+        Chip c = new Chip(id, name, mode);
+        chipList.put(c.id, c);
+    }
+
+    public Chip getChip(UUID id)
+    {
+        return chipList.get(id);
     }
 
     public void runSimulation(Chip c)
@@ -282,7 +288,7 @@ class Editor
         System.out.println("IN:");
         for(Pin p: c.iPins) {
             System.out.print(p.name);
-            if(p.connectionsOut.size() >= 1) {
+            if(!p.connectionsOut.isEmpty()) {
                 System.out.print("->");
             }
             for(Pin po: p.connectionsOut) {
@@ -291,7 +297,7 @@ class Editor
                     System.out.println(" |");
                 }
             }
-            System.out.println("");
+            System.out.println();
         }
         System.out.println("\nOUT:");
         for(Pin p: c.oPins) {
@@ -305,7 +311,7 @@ class Editor
 
         for (int i = 0; i < totalCombinations; i++) {
             for (int j = 0; j < c.iPins.size(); j++) {
-                truthTable[i][j] = (i & (1 << j)) != 0; // Extract bit as boolean
+                truthTable[i][j] = (i & (1 << j)) != 0; // Extract the bit as boolean
             }
         }
 
@@ -351,7 +357,7 @@ class Editor
         for(int i = 0; i < longestPinNameL + 4; i++) {
             System.out.print(" ");
         }
-        System.out.print(" -");
+        System.out.print("┌─┐");
 
         for(int i = 0; i < Math.max(c.iPins.size(), c.oPins.size()); i++) {
             int padding;
@@ -362,7 +368,7 @@ class Editor
                 }
                 System.out.println();
                 System.out.print(c.iPins.get(i).name + " -> ");
-                System.out.print("| |");
+                System.out.print("│ │");
             }
             if(i < c.oPins.size()) {
                 System.out.print(" <- " + c.oPins.get(i).name);
@@ -372,7 +378,7 @@ class Editor
         for(int i = 0; i < longestPinNameL + 4; i++) {
             System.out.print(" ");
         }
-        System.out.println(" -");
+        System.out.println("└─┘");
     }
 
     public static void main(String[] args) {

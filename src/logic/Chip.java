@@ -1,5 +1,9 @@
-package Logic;
+package logic;
+import util.Logger;
+import util.Logger.Level;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.UUID;
 
 public class Chip
@@ -14,7 +18,7 @@ public class Chip
     public UUID id;
     public String name;
     Defaults dMode = Defaults.NONE;
-    public ArrayList<Chip> chips;
+    public HashMap<UUID, Chip> chips;
     public ArrayList<Pin> iPins;
     public ArrayList<Pin> oPins;
     public ArrayList<Pin> allPins;
@@ -24,18 +28,25 @@ public class Chip
     {
         id = UUID.randomUUID();
         name = pName;
-        chips = new ArrayList<>();
+        chips = new HashMap<>();
         iPins = new ArrayList<>();
         oPins = new ArrayList<>();
         allPins = new ArrayList<>();
         setDefault(mode);
     }
 
-    public void setUUID(UUID id) {
-        this.id = id;
+    public Chip(UUID uuid, String pName, Defaults mode)
+    {
+        id = uuid;
+        name = pName;
+        chips = new HashMap<>();
+        iPins = new ArrayList<>();
+        oPins = new ArrayList<>();
+        allPins = new ArrayList<>();
+        setDefault(mode);
     }
 
-    public Chip logic()
+    public void logic()
     {
 
         switch(dMode) {
@@ -57,7 +68,6 @@ public class Chip
             case NONE:
                 break;
         }
-        return this;
     }
 
     public Chip setDefault(Defaults d) {
@@ -83,7 +93,7 @@ public class Chip
         return this;
     }
 
-    public Chip connectIn(UUID startPin, UUID endChip, UUID endPin)
+    public Chip connectIn(String startPin, UUID endChip, String endPin)
     {
         Pin start = getPin(startPin);
         for(Pin p: getChip(endChip).iPins) {
@@ -92,11 +102,11 @@ public class Chip
                 return this;
             }
         }
-        System.out.println("Couldn't connect Pins");
+        Logger.log(Level.WARNING, getClass().getName(), "connectIn", "Couldn't connect pins.");
         return this;
     }
 
-    public Chip connectOut(UUID startChip, UUID startPin, UUID endPin)
+    public Chip connectOut(UUID startChip, String startPin, String endPin)
     {
         Chip start = getChip(startChip);
         for(Pin p: oPins) {
@@ -105,11 +115,11 @@ public class Chip
                 return this;
             }
         }
-        System.out.println("Couldn't connect Pins");
+        Logger.log(Level.WARNING, getClass().getName(), "connectOut", "Couldn't connect pins.");
         return this;
     }
 
-    public Chip interconnect(UUID startChip, UUID startPin, UUID endChip, UUID endPin)
+    public Chip interconnect(UUID startChip, String startPin, UUID endChip, String endPin)
     {
         Chip start = getChip(startChip);
         Chip end = getChip(endChip);
@@ -119,83 +129,119 @@ public class Chip
                 return this;
             }
         }
-        System.out.println("Couldn't connect Pins");
+        Logger.log(Level.WARNING, getClass().getName(), "interconnect", "Couldn't connect pins.");
         return this;
     }
 
     public Chip addInput(String name)
     {
+        if(pinNameExists(name)) {
+            Logger.log(Level.WARNING, getClass().getName(), "addInput", "Pin with name: " + name + " already exists.");
+            return this;
+        }
         Pin p = new Pin(Pin.PINMODE.INPUT, name);
         p.setChip(this);
-        iPins.add(p);
         allPins.add(p);
+        iPins.add(p);
+        return this;
+    }
+
+    public Chip addInput(Pin newPin)
+    {
+        if(pinNameExists(newPin.name)) {
+            Logger.log(Level.WARNING, getClass().getName(), "addInput", "Pin with name: " + newPin.name + " already exists.");
+            return this;
+        }
+        newPin.setChip(this);
+        allPins.add(newPin);
+        iPins.add(newPin);
         return this;
     }
 
     public Chip addOutput(String name)
     {
+        if(pinNameExists(name)) {
+            Logger.log(Level.WARNING, getClass().getName(), "addOutput", "Pin with name: " + name + " already exists.");
+            return this;
+        }
         Pin p = new Pin(Pin.PINMODE.OUTPUT, name);
         p.setChip(this);
-        oPins.add(p);
         allPins.add(p);
+        oPins.add(p);
+        return this;
+    }
+
+    public Chip addOutput(Pin newPin)
+    {
+        if(pinNameExists(newPin.name)) {
+            Logger.log(Level.WARNING, getClass().getName(), "addOutput", "Pin with name: " + newPin.name + " already exists.");
+            return this;
+        }
+        newPin.setChip(this);
+        allPins.add(newPin);
+        oPins.add(newPin);
         return this;
     }
 
     public Chip addChip(Chip chip)
     {
-        chips.add(chip);
+        chips.put(chip.id, chip);
         return this;
     }
 
     public Chip getChip(UUID id)
     {
-        if(name == null) {
-            return null;
+        Chip c = chips.get(id);
+        if(c != null) {
+            return c;
         }
-        for(Chip c: chips) {
-            if(c.id.equals(id)) {
-                return c;
-            }
-        }
-        throw new RuntimeException("No Chip with name: " + name);
+        Logger.log(Level.WARNING, getClass().getName(), "getChip", "No Chip with id: " + id.toString());
+        return null;
     }
 
-    public Pin getInput(UUID id)
+    public Pin getInput(String name)
     {
         for(Pin p: iPins) {
-            if(p.id.equals(id)) {
+            if(p.name.equals(name)) {
                 return p;
             }
         }
-        throw new RuntimeException("No input with name: " + name);
+        Logger.log(Level.WARNING, getClass().getName(), "getInput", "No Input with name: " + name);
+        return null;
     }
 
-    public Pin getOutput(UUID id)
+    public Pin getOutput(String name)
     {
         for(Pin p: oPins) {
-            if(p.id.equals(id)) {
+            if(p.name.equals(name)) {
                 return p;
             }
         }
-        throw new RuntimeException("No output with name: " + name);
+        Logger.log(Level.WARNING, getClass().getName(), "getOutput", "No Output with name: " + name);
+        return null;
     }
 
-    public Pin getPin(UUID id)
+    public Pin getPin(String name)
     {
         for(Pin p: allPins) {
-            if(p.id.equals(id)) {
+            if(p.name.equals(name)) {
                 return p;
             }
         }
-        throw new RuntimeException("No pin with name: " + name);
+        Logger.log(Level.WARNING, getClass().getName(), "getPin", "No pin with name: " + name);
+        return null;
     }
 
     public Defaults getDMode() {
         return dMode;
     }
 
-    public void activateInput(String name, boolean a)
-    {
-        getInput(name).setActivated(a);
+    private boolean pinNameExists(String name) {
+        for(Pin pin: allPins) {
+            if(pin.name.equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

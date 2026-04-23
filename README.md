@@ -1,5 +1,5 @@
-# Digital Logic Sim Java
-A simple Digital Logic Simulator written in Java because why not :)
+# Digital logic Sim Java
+A simple Digital logic Simulator written in Java because why not :)
 
 It currently does not have a GUI but that will be added later in development.
 
