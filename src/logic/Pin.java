@@ -1,4 +1,4 @@
-package Logic;
+package logic;
 
 import java.util.ArrayList;
 
@@ -12,7 +12,6 @@ public class Pin
     public String name;
     public PINMODE mode;
     public boolean activated;
-    Pin connectionIn = null;
     public ArrayList<Pin> connectionsOut = new ArrayList<>();
     public Chip chip;
 
