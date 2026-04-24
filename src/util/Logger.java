@@ -12,14 +12,15 @@ public class Logger
     }
     public static void log(Level logLevel, String className, String methodName, String message) {
         String level = switch(logLevel) {
-          case OFF -> "OFF";
-          case INFO -> "INFO";
-          case WARNING -> "WARNING";
-          case ERROR -> "ERROR";
+            case OFF -> ConsoleColors.WHITE_UNDERLINED + "[OFF]";
+            case INFO -> ConsoleColors.CYAN_UNDERLINED + "[INFO]";
+            case WARNING -> ConsoleColors.YELLOW_UNDERLINED + "[WARNING]";
+            case ERROR -> ConsoleColors.RED_UNDERLINED + "[ERROR]";
         };
+        level += ConsoleColors.RESET;
 
         LocalDateTime dateTime = LocalDateTime.now();
 
-        System.out.println(dateTime + " | " + level + ": " + className + ":" + methodName + " | " + message);
+        System.out.println(level + " | " + dateTime + " | "  + className + ":" + methodName + " | " + message);
     }
 }
