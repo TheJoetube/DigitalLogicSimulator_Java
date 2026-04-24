@@ -1,13 +1,11 @@
+import forms.ChipEditor;
 import logic.*;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.Reader;
-import java.io.IOException;
+import java.io.*;
 import java.util.*;
 
 import com.bethecoder.ascii_table.ASCIITable;
@@ -23,10 +21,19 @@ class Editor
     {
         chipList = new HashMap<>();
 
-        loadFromJson("XOR");
-        for(UUID k: chipList.keySet()) {
-            printTruthTable(getChip(k));
-            pinOut(getChip(k));
+        loadAll(new File("./chips/"));
+    }
+
+    public void loadAll(final File folder) {
+        FileFilter filter = new FileFilter() {
+            @Override
+            public boolean accept(File pathname) {
+                return pathname.getName().endsWith(".json");
+            }
+        };
+        for(final File file: Objects.requireNonNull(folder.listFiles(filter))) {
+            Logger.log(Level.INFO, getClass().getName(), "loadAll", "Found Chip: " + file.getName().replaceAll(".json", ""));
+            loadFromJson(file.getName().replaceAll(".json", ""));
         }
     }
 
@@ -134,7 +141,7 @@ class Editor
         json.put("connections", connections);
 
         try {
-            FileWriter file = new FileWriter("./Chips/" + c.name + ".json");
+            FileWriter file = new FileWriter("./chips/" + c.name + ".json");
             file.write(json.toJSONString());
             file.close();
         } catch (IOException e) {
@@ -150,7 +157,7 @@ class Editor
         UUID id;
         try 
         {
-            reader = new FileReader("./Chips/" + fileName + ".json");
+            reader = new FileReader("./chips/" + fileName + ".json");
             json = (JSONObject) parser.parse(reader);
         } catch (IOException | ParseException e) {
             Logger.log(Level.ERROR, getClass().getName(), "loadFromJson", e.getMessage());
@@ -159,6 +166,10 @@ class Editor
         assert json != null;
         name = (String) json.get("name");
         id = UUID.fromString((String) json.get("id"));
+        if(isLoaded(id)) {
+            Logger.log(Level.INFO, getClass().getName(), "loadFromJson", "Chip '" + name + "' already loaded.");
+           return getChip(id);
+        }
         createChip(id, name, Chip.Defaults.NONE);
 
         JSONArray inputs = (JSONArray) json.get("inputs");
@@ -383,5 +394,6 @@ class Editor
 
     public static void main(String[] args) {
         Editor e = new Editor();
+        ChipEditor bookEditorExample = new ChipEditor();
     }
 }
