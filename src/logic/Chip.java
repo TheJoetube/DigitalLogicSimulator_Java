@@ -3,8 +3,6 @@ import util.Logger;
 import util.Logger.Level;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.UUID;
 
 public class Chip
 {
@@ -15,10 +13,10 @@ public class Chip
         NOT
     }
 
-    public UUID id;
     public String name;
+    public String chipDef;
     Defaults dMode = Defaults.NONE;
-    public HashMap<UUID, Chip> chips;
+    public ArrayList<Chip> chips;
     public ArrayList<Pin> iPins;
     public ArrayList<Pin> oPins;
     public ArrayList<Pin> allPins;
@@ -26,20 +24,19 @@ public class Chip
 
     public Chip(String pName, Defaults mode)
     {
-        id = UUID.randomUUID();
         name = pName;
-        chips = new HashMap<>();
+        chips = new ArrayList<>();
         iPins = new ArrayList<>();
         oPins = new ArrayList<>();
         allPins = new ArrayList<>();
         setDefault(mode);
     }
 
-    public Chip(UUID uuid, String pName, Defaults mode)
+    public Chip(String pChipDef, String pName, Defaults mode)
     {
-        id = uuid;
+        chipDef = pChipDef;
         name = pName;
-        chips = new HashMap<>();
+        chips = new ArrayList<>();
         iPins = new ArrayList<>();
         oPins = new ArrayList<>();
         allPins = new ArrayList<>();
@@ -93,7 +90,7 @@ public class Chip
         return this;
     }
 
-    public Chip connectIn(String startPin, UUID endChip, String endPin)
+    public Chip connectIn(String startPin, String endChip, String endPin)
     {
         Pin start = getPin(startPin);
         for(Pin p: getChip(endChip).iPins) {
@@ -106,7 +103,7 @@ public class Chip
         return this;
     }
 
-    public Chip connectOut(UUID startChip, String startPin, String endPin)
+    public Chip connectOut(String startChip, String startPin, String endPin)
     {
         Chip start = getChip(startChip);
         for(Pin p: oPins) {
@@ -119,7 +116,7 @@ public class Chip
         return this;
     }
 
-    public Chip interconnect(UUID startChip, String startPin, UUID endChip, String endPin)
+    public Chip interconnect(String startChip, String startPin, String endChip, String endPin)
     {
         Chip start = getChip(startChip);
         Chip end = getChip(endChip);
@@ -185,17 +182,18 @@ public class Chip
 
     public Chip addChip(Chip chip)
     {
-        chips.put(chip.id, chip);
+        chips.add(chip);
         return this;
     }
 
-    public Chip getChip(UUID id)
+    public Chip getChip(String name)
     {
-        Chip c = chips.get(id);
-        if(c != null) {
-            return c;
+        for(Chip chip: chips) {
+            if(chip.name.equals(name)) {
+                return chip;
+            }
         }
-        Logger.log(Level.WARNING, getClass().getName(), "getChip", "No Chip with id: " + id.toString());
+        Logger.log(Level.WARNING, getClass().getName(), "getChip", "No Chip with name: " + name);
         return null;
     }
 

@@ -1,0 +1,39 @@
+{
+  "outputs": [
+    "C"
+  ],
+  "chipDef": "TestChip",
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "name": "TestChip",
+  "internal_chips": [
+    {
+      "outputs": [
+        "C"
+      ],
+      "chipDef": "XOR",
+      "inputs": [
+        "A",
+        "B"
+      ],
+      "name": "XOR1",
+      "type": "NONE"
+    }
+  ],
+  "connections": [
+    {
+      "from": "TestChip:A",
+      "to": "XOR1:A"
+    },
+    {
+      "from": "TestChip:B",
+      "to": "XOR1:B"
+    },
+    {
+      "from": "XOR1:C",
+      "to": "TestChip:C"
+    }
+  ]
+}
