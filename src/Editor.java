@@ -11,8 +11,10 @@ import java.util.*;
 
 import com.bethecoder.ascii_table.ASCIITable;
 import com.bethecoder.ascii_table.ASCIITableHeader;
+import util.ConsoleColors;
 import util.Logger;
 import util.Logger.Level;
+import util.Utils;
 
 public class Editor
 {
@@ -373,7 +375,6 @@ public class Editor
     }
 
     public void pinOut(Chip c) {
-        System.out.println(c.name + ":");
         int longestPinNameL = 0;
         for(Pin p: c.iPins) {
             if(p.name.length() >= longestPinNameL) {
@@ -383,7 +384,12 @@ public class Editor
         for(int i = 0; i < longestPinNameL + 4; i++) {
             System.out.print(" ");
         }
-        System.out.print("┌─┐");
+        String nameBar = "┤" + c.name + "├";
+        int nameBarLength = nameBar.length();
+        nameBar = "┤" + ConsoleColors.WHITE_UNDERLINED + c.name + ConsoleColors.RESET + "├";
+        System.out.print("┌");
+        System.out.print(nameBar);
+        System.out.print("┐");
 
         for(int i = 0; i < Math.max(c.iPins.size(), c.oPins.size()); i++) {
             int padding;
@@ -393,18 +399,26 @@ public class Editor
                     System.out.print(" ");
                 }
                 System.out.println();
-                System.out.print(c.iPins.get(i).name + " -> ");
-                System.out.print("│ │");
+                System.out.print(c.iPins.get(i).name + " -> ┤");
+                System.out.print(Utils.getSpacer(nameBarLength));
+            } else {
+                System.out.print("│");
             }
             if(i < c.oPins.size()) {
-                System.out.print(" <- " + c.oPins.get(i).name);
+                System.out.print("├ <- " + c.oPins.get(i).name);
+            } else {
+                System.out.print("│");
             }
         }
         System.out.println();
         for(int i = 0; i < longestPinNameL + 4; i++) {
             System.out.print(" ");
         }
-        System.out.println("└─┘");
+        System.out.print("└");
+        for(int i = 0; i < nameBarLength; i++) {
+            System.out.print("─");
+        }
+        System.out.println("┘");
     }
 
     public static void main(String[] args) {

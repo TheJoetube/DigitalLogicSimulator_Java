@@ -1,4 +1,5 @@
 import logic.Chip;
+import logic.Pin;
 import util.Logger;
 import util.Logger.Level;
 import util.Utils;
@@ -47,6 +48,9 @@ public class CLI
         commandArgs.put(".cd", new String[]{"?DIR?"});
         commands.put(".quit", "Quits the program.");
         commands.put(".pinOut", "Displays a pinout of the current chip.");
+        commands.put(".info", "Displays information about the current or given chip.");
+        commandArgs.put(".info", new String[]{"?CHIP?"});
+
 
         for(String k: commands.keySet()) {
             int commandLength;
@@ -157,8 +161,28 @@ public class CLI
                     }
                     break;
                 case ".pinout":
-                    Chip current = getChipAtCurrentDir(curDirectory);
-                    editor.pinOut(current);
+                    if(!curDirectory.equals(ROOTDIR)) {
+                        Chip current = getChipAtCurrentDir(curDirectory);
+                        editor.pinOut(current);
+                    } else {
+                        System.out.println("Please move into a chip directory first.");
+                    }
+                    break;
+                case ".info":
+                    if(!curDirectory.equals(ROOTDIR)) {
+                        if(input.size() > 1) {
+                            String[] pathArr = new String[input.size()];
+                            pathArr = input.toArray(pathArr);
+                            printMetaData(getChipAtCurrentDir(curDirectory + "/" + Utils.arrayToPath(Arrays.copyOfRange(pathArr, 1, pathArr.length))));
+                        } else {
+                            printMetaData(getChipAtCurrentDir(curDirectory));
+                        }
+                    }  else if(input.size() > 1) {
+                        String[] pathArr = cleanInput(input.get(ARG1)).split("/");
+                        printMetaData(getChipAtCurrentDir(curDirectory + Utils.arrayToPath(pathArr)));
+                    } else {
+                        System.out.println("Please move into a chip directory first.");
+                    }
                     break;
                 case ".quit":
                     end();
@@ -171,20 +195,74 @@ public class CLI
         end();
     }
 
-    private Chip getChipAtCurrentDir(String path) {
-        Chip current = null;
-        if(!curDirectory.equals(ROOTDIR)) {
-            String[] parts = path.split("/");
-            current = editor.getChipDef(parts[1]);
-            for(int i = 2; i < parts.length; i++) {
-                if(i >= parts.length-1 && current.getChip(parts[parts.length-1]) == null) {
-                    current = current.getChip(parts[i]);
-                }
+    private void printMetaData(Chip c) {
+        String pType = "Type: " + c.chipDef;
+        String pChipCount = "ChipCount: " + c.chips.size();
+        String pInputs = "Inputs: ";
+        for(int i = 0; i < c.iPins.size(); i++) {
+            pInputs = pInputs.concat(c.iPins.get(i).name);
+            if(i < c.iPins.size()-1) {
+                pInputs = pInputs.concat(", ");
             }
         }
+        String pOutputs = "Outputs: ";
+        for(int i = 0; i < c.oPins.size(); i++) {
+            pOutputs = pOutputs.concat(c.oPins.get(i).name);
+            if(i < c.oPins.size()-1) {
+                pOutputs = pOutputs.concat(", ");
+            }
+        }
+        String[] parts = {pType, pChipCount, pInputs, pOutputs};
+        int nameBarLength = 0;
+        for(String part: parts) {
+            if(part.length() >= nameBarLength) {
+                nameBarLength = part.length();
+            }
+        }
+        nameBarLength /= 2;
+
+        for(int i = 0; i < nameBarLength; i++) {
+            System.out.print("─");
+        }
+        System.out.print("┤" + c.name + "├");
+        for(int i = 0; i < nameBarLength; i++) {
+            System.out.print("─");
+        }
+        System.out.println();
+
+        System.out.println(pType);
+        System.out.println(pChipCount);
+        System.out.println(pInputs);
+        System.out.println(pOutputs);
+    }
+
+    /**
+     * Returns the chip at the directory specified by {@code path}.
+     *
+     * @param path The full path from the root directory
+     * @return The chip at the given directory
+     */
+    private Chip getChipAtCurrentDir(String path) {
+        Chip current = null;
+        String[] parts = path.split("/");
+        current = editor.getChipDef(parts[1]);
+        for(int i = 2; i < parts.length; i++) {
+            if(i >= parts.length-1 && (current.getChip(parts[parts.length-1]) == null || !current.name.equals(parts[parts.length-1]))) {
+                current = current.getChip(parts[i]);
+            }
+        }
+
         return current;
     }
 
+    /**
+     * Traverses through a file path given by {@code path}, starting at chip {@code c}.
+     *
+     * @param path The array of folders/chip names
+     * @param index An optional index of {@code path} to start from
+     * @param c The chip to start the search from.
+     * @return The validity of the path.
+     */
     private boolean traversePath(String[] path, int index, Chip c) {
         if(index >= path.length-1 && path[index == path.length-1 ? index : index-1].equals(c.name)) {
             return true;

@@ -22,7 +22,7 @@ public class Logger
         level += ConsoleColors.RESET;
 
         LocalDateTime dateTime = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy/hh:mm.ss");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy/HH:mm:ss");
         String formattedDateTime = dateTime.format(formatter);
 
         System.out.println(level + " | " + formattedDateTime + " | "  + className + ":" + methodName + ":" + getLineNumber() + " | " + message);

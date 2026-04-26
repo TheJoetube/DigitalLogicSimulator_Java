@@ -13,6 +13,12 @@ public class Utils
         return true;
     }
 
+    /**
+     * Takes a string array and converts it to a path, separated by slashes.
+     *
+     * @param arr An array of folders/chip names
+     * @return A path, made from each element in {@code arr}
+     */
     public static String arrayToPath(String[] arr) {
         StringBuilder builder = new StringBuilder();
         for(int i = 0; i < arr.length; i++) {
@@ -22,5 +28,19 @@ public class Utils
             }
         }
         return builder.toString();
+    }
+
+    /**
+     * Generates a string of spaces and returns it.
+     *
+     * @param length The number of spaces.
+     * @return A string consisting of {@code length} number of spaces.
+     */
+    public static String getSpacer(int length) {
+        String spacer = "";
+        for(int i = 0; i < length; i++) {
+            spacer = spacer.concat(" ");
+        }
+        return spacer;
     }
 }
