@@ -4,6 +4,12 @@ import java.util.UUID;
 
 public class Utils
 {
+    /**
+     * Checks if a given {@link UUID} {@link String} is a valid {@link UUID}.
+     *
+     * @param id The given {@link UUID} {@link String}.
+     * @return If the {@link UUID} is valid.
+     */
     public static boolean isValidUUID(String id) {
         try {
             UUID.fromString(id);
@@ -14,7 +20,7 @@ public class Utils
     }
 
     /**
-     * Takes a string array and converts it to a path, separated by slashes.
+     * Takes a {@link String} array and converts it to a path, separated by slashes.
      *
      * @param arr An array of folders/chip names
      * @return A path, made from each element in {@code arr}
@@ -31,10 +37,10 @@ public class Utils
     }
 
     /**
-     * Generates a string of spaces and returns it.
+     * Generates a {@link String} of spaces and returns it.
      *
      * @param length The number of spaces.
-     * @return A string consisting of {@code length} number of spaces.
+     * @return A {@link String} consisting of {@code length} number of spaces.
      */
     public static String getSpacer(int length) {
         String spacer = "";

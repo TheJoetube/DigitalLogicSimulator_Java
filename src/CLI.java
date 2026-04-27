@@ -1,7 +1,6 @@
 import logic.Chip;
-import logic.Pin;
+import util.ConsoleColors;
 import util.Logger;
-import util.Logger.Level;
 import util.Utils;
 
 import java.util.*;
@@ -39,6 +38,9 @@ public class CLI
         loop();
     }
 
+    /**
+     * Defines all commands and their ARGs for display in the help command.
+     */
     private void defineCommands() {
         commands.put(".clear/.cls", "Clears the console.");
         commands.put(".help", "Displays this text.");
@@ -50,6 +52,11 @@ public class CLI
         commands.put(".pinOut", "Displays a pinout of the current chip.");
         commands.put(".info", "Displays information about the current or given chip.");
         commandArgs.put(".info", new String[]{"?CHIP?"});
+        commands.put(".table", "Displays a truth table of the current chip.");
+        commands.put(".createChip", "Creates a new chipdef NAME with the given Default setting.");
+        commandArgs.put(".createChip", new String[]{"NAME", "AND/OR/NOT/NONE"});
+        commands.put(".delChip", "Removes the given chipdef.");
+        commandArgs.put(".delChip", new String[]{"CHIP"});
 
 
         for(String k: commands.keySet()) {
@@ -65,12 +72,18 @@ public class CLI
         }
     }
 
-    private String getSpacer(String k) {
+    /**
+     * Dynamically gets the spacing between a command and the info text.
+     * 
+     * @param command The command to generate the spacing from.
+     * @return A {@link String} containing only spaces.
+     */
+    private String getSpacer(String command) {
         int length;
-        if(commandArgs.containsKey(k)) {
-            length = k.length() + getArgs(k).length();
+        if(commandArgs.containsKey(command)) {
+            length = command.length() + getArgs(command).length();
         } else {
-            length = k.length();
+            length = command.length();
         }
         StringBuilder builder = new StringBuilder();
         builder.repeat(" ", Math.max(0, longestCommand - length) + 6);
@@ -78,15 +91,27 @@ public class CLI
         return builder.toString();
     }
 
-    private String getArgs(String k) {
+    /**
+     * Generates a {@link String} with all args of {@code command}.
+     *
+     * @param command The command to get the args for.
+     * @return A String consisting of the args, separated by spaces.
+     */
+    private String getArgs(String command) {
         StringBuilder builder = new StringBuilder();
-        for(String str: commandArgs.get(k)) {
+        for(String str: commandArgs.get(command)) {
             builder.append(" ").append(str);
         }
 
         return builder.toString();
     }
 
+    /**
+     * Cleans the {@link String} provided by {@code input} by removing all tabs and line breaks and trimming all whitespaces.
+     *
+     * @param input The {@link String} to clean.
+     * @return The cleaned {@link String}.
+     */
     private String cleanInput(String input) {
         return input.replace("\n", "").replace("\t", "").trim();
     }
@@ -160,10 +185,36 @@ public class CLI
                         System.out.println(str);
                     }
                     break;
+                case ".createchip":
+                    if(input.size() < 3) {
+                        System.out.println("Missing arguments.");
+                    } else {
+                        String fArg2 = input.get(ARG2).toLowerCase();
+                        if(!fArg2.equals("and") && !fArg2.equals("or") && !fArg2.equals("not") && !fArg2.equals("none")) {
+                            System.out.println("Invalid chip type for arg 2: '" + input.get(ARG2) + "'");
+                        } else {
+                            Chip.Defaults defaultMode = switch (fArg2) {
+                                case "and" -> Chip.Defaults.AND;
+                                case "or" -> Chip.Defaults.OR;
+                                case "not" -> Chip.Defaults.NOT;
+                                default -> Chip.Defaults.NONE;
+                            };
+                            editor.createChipDef(input.get(ARG1), defaultMode);
+                        }
+                    }
+                    break;
                 case ".pinout":
                     if(!curDirectory.equals(ROOTDIR)) {
                         Chip current = getChipAtCurrentDir(curDirectory);
                         editor.pinOut(current);
+                    } else {
+                        System.out.println("Please move into a chip directory first.");
+                    }
+                    break;
+                case ".table":
+                    if(!curDirectory.equals(ROOTDIR)) {
+                        Chip current = getChipAtCurrentDir(curDirectory);
+                        editor.printTruthTable(current);
                     } else {
                         System.out.println("Please move into a chip directory first.");
                     }
@@ -188,27 +239,38 @@ public class CLI
                     end();
                     return;
                 default:
-                    System.out.println("Unknown command: " + Arrays.toString(input.toArray()));
+                    System.out.println("Unknown command: " + arrayListToFormattedInput(input));
             }
             loop();
         }
         end();
     }
 
-    private void printMetaData(Chip c) {
-        String pType = "Type: " + c.chipDef;
-        String pChipCount = "ChipCount: " + c.chips.size();
+    private void end() {
+        sc.close();
+        running = false;
+        editor.saveAll();
+    }
+
+    /**
+     * Prints a {@link Chip} metadata.
+     *
+     * @param chip The {@link Chip} to print the metadata from.
+     */
+    private void printMetaData(Chip chip) {
+        String pType = "Type: " + chip.chipDef;
+        String pChipCount = "ChipCount: " + chip.chips.size();
         String pInputs = "Inputs: ";
-        for(int i = 0; i < c.iPins.size(); i++) {
-            pInputs = pInputs.concat(c.iPins.get(i).name);
-            if(i < c.iPins.size()-1) {
+        for(int i = 0; i < chip.iPins.size(); i++) {
+            pInputs = pInputs.concat(chip.iPins.get(i).name);
+            if(i < chip.iPins.size()-1) {
                 pInputs = pInputs.concat(", ");
             }
         }
         String pOutputs = "Outputs: ";
-        for(int i = 0; i < c.oPins.size(); i++) {
-            pOutputs = pOutputs.concat(c.oPins.get(i).name);
-            if(i < c.oPins.size()-1) {
+        for(int i = 0; i < chip.oPins.size(); i++) {
+            pOutputs = pOutputs.concat(chip.oPins.get(i).name);
+            if(i < chip.oPins.size()-1) {
                 pOutputs = pOutputs.concat(", ");
             }
         }
@@ -224,7 +286,7 @@ public class CLI
         for(int i = 0; i < nameBarLength; i++) {
             System.out.print("─");
         }
-        System.out.print("┤" + c.name + "├");
+        System.out.print("┤" + ConsoleColors.WHITE_UNDERLINED + chip.name + ConsoleColors.RESET + "├");
         for(int i = 0; i < nameBarLength; i++) {
             System.out.print("─");
         }
@@ -237,15 +299,31 @@ public class CLI
     }
 
     /**
+     * Converts the {@link ArrayList<String>} generated by the entered command back into a {@link String}.
+     *
+     * @param list The {@link ArrayList<String> to convert.
+     * @return The originally entered command.
+     */
+    private String arrayListToFormattedInput(ArrayList<String> list) {
+        StringBuilder builder = new StringBuilder();
+        for(int i = 0; i < list.size(); i++) {
+            builder.append(list.get(i));
+            if(i < list.size()-1) {
+                builder.append(" ");
+            }
+        }
+        return builder.toString();
+    }
+
+    /**
      * Returns the chip at the directory specified by {@code path}.
      *
      * @param path The full path from the root directory
      * @return The chip at the given directory
      */
     private Chip getChipAtCurrentDir(String path) {
-        Chip current = null;
         String[] parts = path.split("/");
-        current = editor.getChipDef(parts[1]);
+        Chip current = editor.getChipDef(parts[1]);
         for(int i = 2; i < parts.length; i++) {
             if(i >= parts.length-1 && (current.getChip(parts[parts.length-1]) == null || !current.name.equals(parts[parts.length-1]))) {
                 current = current.getChip(parts[i]);
@@ -260,22 +338,17 @@ public class CLI
      *
      * @param path The array of folders/chip names
      * @param index An optional index of {@code path} to start from
-     * @param c The chip to start the search from.
+     * @param chip The chip to start the search from.
      * @return The validity of the path.
      */
-    private boolean traversePath(String[] path, int index, Chip c) {
-        if(index >= path.length-1 && path[index == path.length-1 ? index : index-1].equals(c.name)) {
+    private boolean traversePath(String[] path, int index, Chip chip) {
+        if(index >= path.length-1 && path[index == path.length-1 ? index : index-1].equals(chip.name)) {
             return true;
         }
-        if(c.getChip(path[index == path.length-1 ? index : index+1]) != null) {
+        if(chip.getChip(path[index == path.length-1 ? index : index+1]) != null) {
             index += 1;
-            return traversePath(path, index, c.getChip(path[index == path.length ? index-1 : index]));
+            return traversePath(path, index, chip.getChip(path[index == path.length ? index-1 : index]));
         }
         return false;
-    }
-
-    private void end() {
-        sc.close();
-        running = false;
     }
 }

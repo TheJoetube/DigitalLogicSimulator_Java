@@ -35,6 +35,12 @@ public class Editor
         loadAll(new File("./chips/"));
     }
 
+    public void saveAll() {
+        for(String def: chipDefs.keySet()) {
+            saveChipToFile(chipDefs.get(def));
+        }
+    }
+
     public void loadAll(final File folder) {
         FileFilter filter = pathname -> pathname.getName().endsWith(".json");
 
@@ -311,10 +317,16 @@ public class Editor
         }
     }
 
-    public void pinOutOld(Chip c)
+    /**
+     * A simplistic pinout of a {@link Chip}.
+     * DO NOT USE THIS METHOD IS UGLY AS FUCK.
+     *
+     * @param chip The chip to display the pinout of.
+     */
+    private void pinOutOld(Chip chip)
     {
         System.out.println("IN:");
-        for(Pin p: c.iPins) {
+        for(Pin p: chip.iPins) {
             System.out.print(p.name);
             if(!p.connectionsOut.isEmpty()) {
                 System.out.print("->");
@@ -328,7 +340,7 @@ public class Editor
             System.out.println();
         }
         System.out.println("\nOUT:");
-        for(Pin p: c.oPins) {
+        for(Pin p: chip.oPins) {
             System.out.println(p.name);
         }
     }

@@ -12,6 +12,15 @@ public class Logger
         ERROR,
         OFF
     }
+
+    /**
+     * Logs a message with some metadata to the standard output.
+     *
+     * @param logLevel The type of the message.
+     * @param className The name of the class where the logger is used.
+     * @param methodName The name of the method in which the logger is used.
+     * @param message The custom message you want to log.
+     */
     public static void log(Level logLevel, String className, String methodName, String message) {
         String level = switch(logLevel) {
             case OFF -> ConsoleColors.WHITE_UNDERLINED + "[OFF]";
@@ -28,6 +37,9 @@ public class Logger
         System.out.println(level + " | " + formattedDateTime + " | "  + className + ":" + methodName + ":" + getLineNumber() + " | " + message);
     }
 
+    /**
+     * Clears the console, works for all mainstream OS's.
+     */
     public static void clearConsole() {
         final String os = System.getProperty("os.name");
         if (os.contains("Windows")) {
