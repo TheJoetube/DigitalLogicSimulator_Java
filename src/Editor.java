@@ -282,33 +282,33 @@ public class Editor
         return null;
     }
 
-    public void runSimulation(Chip c)
+    public void runSimulation(Chip chip)
     {
-        if(c.getDMode() == Chip.Defaults.NONE) {
-            for(Pin p: c.iPins) {
-                for(Pin connected: p.connectionsOut) {
-                    connected.activated = p.activated;
+        if(chip.getDMode() == Chip.Defaults.NONE) {
+            for(Pin iPin: chip.iPins) {
+                for(Pin connected: iPin.connectionsOut) {
+                    connected.activated = iPin.activated;
                 }
             }
-            for(Pin p: c.iPins) {
-                for(Pin connected: p.connectionsOut) {
+            for(Pin oPin: chip.iPins) {
+                for(Pin connected: oPin.connectionsOut) {
                     runSimulation(connected.chip);
                 }
             }
-            for(Pin p: c.oPins) {
-                for(Pin connected: p.connectionsOut) {
-                    connected.activated = p.activated;
+            for(Pin oPin: chip.oPins) {
+                for(Pin connected: oPin.connectionsOut) {
+                    connected.activated = oPin.activated;
                 }
             }
         } else {
-            c.logic();
-            for(Pin p: c.oPins) {
-                for(Pin connected: p.connectionsOut) {
-                    connected.activated = p.activated;
+            chip.logic();
+            for(Pin oPin: chip.oPins) {
+                for(Pin connected: oPin.connectionsOut) {
+                    connected.activated = oPin.activated;
                 }
             }
-            for(Pin p: c.oPins) {
-                for(Pin connected: p.connectionsOut) {
+            for(Pin oPin: chip.oPins) {
+                for(Pin connected: oPin.connectionsOut) {
                     if(connected.mode != Pin.PINMODE.OUTPUT) {
                         runSimulation(connected.chip);
                     }

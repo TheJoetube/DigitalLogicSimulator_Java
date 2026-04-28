@@ -47,16 +47,21 @@ public class CLI
         commands.put(".defs", "Displays a list of all defined Chips.");
         commands.put(".chips", "Displays a list of all Chips in the current chip directory.");
         commands.put(".cd", "Changes the current chip directory");
-        commandArgs.put(".cd", new String[]{"?DIR?"});
+        commandArgs.put(".cd", new String[]{"DIR"});
         commands.put(".quit", "Quits the program.");
         commands.put(".pinOut", "Displays a pinout of the current chip.");
         commands.put(".info", "Displays information about the current or given chip.");
         commandArgs.put(".info", new String[]{"?CHIP?"});
         commands.put(".table", "Displays a truth table of the current chip.");
-        commands.put(".createChip", "Creates a new chipdef NAME with the given Default setting.");
-        commandArgs.put(".createChip", new String[]{"NAME", "AND/OR/NOT/NONE"});
-        commands.put(".delChip", "Removes the given chipdef.");
-        commandArgs.put(".delChip", new String[]{"CHIP"});
+        commands.put(".createDef", "Creates a new chipdef NAME with the given Default setting.");
+        commandArgs.put(".createDef", new String[]{"NAME", "AND/OR/NOT/NONE"});
+        commands.put(".deleteDef", "Removes the given chipdef.");
+        commandArgs.put(".deleteDef", new String[]{"CHIP"});
+        commands.put(".save", "Saves all Chips to JSON.");
+        commands.put(".addPin", "Adds a new pin to this chip.");
+        commandArgs.put(".addPin", new String[]{"-i/-o", "NAME"});
+        commands.put(".delPin", "Deletes a pin from this chip.");
+        commandArgs.put(".delPin", new String[]{"NAME"});
 
 
         for(String k: commands.keySet()) {
@@ -120,6 +125,9 @@ public class CLI
         while(running) {
             System.out.print(curDirectory + "> ");
             ArrayList<String> input = new ArrayList<> (Arrays.asList(cleanInput(sc.nextLine()).split(" ")));
+            if(!argCheck(input)) {
+                continue;
+            }
             switch(input.get(COMMAND).toLowerCase()) {
                 case ".clear":
                 case ".cls":
@@ -185,23 +193,31 @@ public class CLI
                         System.out.println(str);
                     }
                     break;
-                case ".createchip":
-                    if(input.size() < 3) {
-                        System.out.println("Missing arguments.");
+                case ".createdef":
+                    String fArg2 = input.get(ARG2).toLowerCase();
+                    if(!fArg2.equals("and") && !fArg2.equals("or") && !fArg2.equals("not") && !fArg2.equals("none")) {
+                        System.out.println("Invalid chip type for arg 2: '" + input.get(ARG2) + "'");
                     } else {
-                        String fArg2 = input.get(ARG2).toLowerCase();
-                        if(!fArg2.equals("and") && !fArg2.equals("or") && !fArg2.equals("not") && !fArg2.equals("none")) {
-                            System.out.println("Invalid chip type for arg 2: '" + input.get(ARG2) + "'");
-                        } else {
-                            Chip.Defaults defaultMode = switch (fArg2) {
-                                case "and" -> Chip.Defaults.AND;
-                                case "or" -> Chip.Defaults.OR;
-                                case "not" -> Chip.Defaults.NOT;
-                                default -> Chip.Defaults.NONE;
-                            };
-                            editor.createChipDef(input.get(ARG1), defaultMode);
-                        }
+                        Chip.Defaults defaultMode = switch (fArg2) {
+                            case "and" -> Chip.Defaults.AND;
+                            case "or" -> Chip.Defaults.OR;
+                            case "not" -> Chip.Defaults.NOT;
+                            default -> Chip.Defaults.NONE;
+                        };
+                        editor.createChipDef(input.get(ARG1), defaultMode);
                     }
+                    break;
+                case ".deletedef":
+                    /* todo */
+                    break;
+                case ".addpin":
+                    /* todo */
+                    break;
+                case ".delpin":
+                    /* todo */
+                    break;
+                case ".save":
+                    editor.saveAll();
                     break;
                 case ".pinout":
                     if(!curDirectory.equals(ROOTDIR)) {
@@ -224,19 +240,29 @@ public class CLI
                         if(input.size() > 1) {
                             String[] pathArr = new String[input.size()];
                             pathArr = input.toArray(pathArr);
-                            printMetaData(getChipAtCurrentDir(curDirectory + "/" + Utils.arrayToPath(Arrays.copyOfRange(pathArr, 1, pathArr.length))));
+                            Chip c = getChipAtCurrentDir(curDirectory + "/" + Utils.arrayToPath(Arrays.copyOfRange(pathArr, 1, pathArr.length)));
+                            if(c == null) {
+                                System.out.println("Invalid Path: " + curDirectory + "/" + Utils.arrayToPath(Arrays.copyOfRange(pathArr, 1, pathArr.length)));
+                                break;
+                            }
+                            printMetaData(c);
                         } else {
                             printMetaData(getChipAtCurrentDir(curDirectory));
                         }
                     }  else if(input.size() > 1) {
                         String[] pathArr = cleanInput(input.get(ARG1)).split("/");
-                        printMetaData(getChipAtCurrentDir(curDirectory + Utils.arrayToPath(pathArr)));
+                        Chip c = getChipAtCurrentDir(curDirectory + Utils.arrayToPath(pathArr));
+                        if(c == null) {
+                            System.out.println("Invalid Path: " + curDirectory + Utils.arrayToPath(pathArr));
+                            break;
+                        }
+                        printMetaData(c);
                     } else {
                         System.out.println("Please move into a chip directory first.");
                     }
                     break;
                 case ".quit":
-                    end();
+                    running = false;
                     return;
                 default:
                     System.out.println("Unknown command: " + arrayListToFormattedInput(input));
@@ -250,6 +276,33 @@ public class CLI
         sc.close();
         running = false;
         editor.saveAll();
+    }
+
+    /**
+     * Checks if too many or too little arguments were provided for the command.
+     *
+     * @param input The command to check.
+     * @return True if enough arguments were provided.
+     */
+    private boolean argCheck(ArrayList<String> input) {
+        if(commandArgs.containsKey(input.get(COMMAND))) {
+            ArrayList<String> realArgs = new ArrayList<>(commandArgs.get(input.get(COMMAND)).length);
+            for(String k: commandArgs.get(input.get(COMMAND))) {
+                if(!k.startsWith("?") && !k.endsWith("?")) {
+                    realArgs.add(k);
+                }
+            }
+            if(!realArgs.isEmpty()) {
+                if(realArgs.size() > input.size() - 1) {
+                    System.out.println("Insufficient arguments.");
+                    return false;
+                } else if(realArgs.size() < input.size() - 1) {
+                    System.out.println("Too many arguments.");
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**

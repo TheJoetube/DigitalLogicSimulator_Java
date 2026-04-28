@@ -24,6 +24,7 @@ public class Chip
 
     public Chip(String pName, Defaults mode)
     {
+        chipDef = pName;
         name = pName;
         chips = new ArrayList<>();
         iPins = new ArrayList<>();
@@ -43,6 +44,10 @@ public class Chip
         setDefault(mode);
     }
 
+    /**
+     * Runs the respective logic function of the chip if its mode is AND/OR/NOT.
+     * If the mode is NONE then this function does nothing.
+     */
     public void logic()
     {
 
@@ -67,8 +72,14 @@ public class Chip
         }
     }
 
-    public Chip setDefault(Defaults d) {
-        dMode = d;
+    /**
+     * Sets the default mode of the chip.
+     *
+     * @param defaultMode The default mode to set it to.
+     * @return This chip for chaining.
+     */
+    private Chip setDefault(Defaults defaultMode) {
+        dMode = defaultMode;
         switch(dMode) {
             case AND:
             case OR:
@@ -90,6 +101,14 @@ public class Chip
         return this;
     }
 
+    /**
+     * Connects an input pin of this chip to an input pin on a contained chip.
+     *
+     * @param startPin The input pin's name.
+     * @param endChip The chip's name to where the input should be connected to.
+     * @param endPin The pin's name on the chip that's being connected to.
+     * @return This chip for chaining.
+     */
     public Chip connectIn(String startPin, String endChip, String endPin)
     {
         Pin start = getPin(startPin);
@@ -103,6 +122,14 @@ public class Chip
         return this;
     }
 
+    /**
+     * Connects an output pin of an internal chip to an output pin on this chip.
+     *
+     * @param startChip The internal chip's name.
+     * @param startPin The pin's name from where the input should be taken.
+     * @param endPin The output pin's name of this chip.
+     * @return This chip for chaining.
+     */
     public Chip connectOut(String startChip, String startPin, String endPin)
     {
         Chip start = getChip(startChip);
@@ -116,6 +143,15 @@ public class Chip
         return this;
     }
 
+    /**
+     * Connects an output pin of an internal chip to the input pin of another internal chip.
+     *
+     * @param startChip The internal chip to connect from.
+     * @param startPin The internal chip's output pin to connect from.
+     * @param endChip The internal chip to connect to.
+     * @param endPin The internal chip's input pin to connect tp.
+     * @return This chip for chaining.
+     */
     public Chip interconnect(String startChip, String startPin, String endChip, String endPin)
     {
         Chip start = getChip(startChip);
@@ -130,6 +166,12 @@ public class Chip
         return this;
     }
 
+    /**
+     * Adds a new input pin to this chip.
+     *
+     * @param name The name of the input pin.
+     * @return This chip for chaining.
+     */
     public Chip addInput(String name)
     {
         if(pinNameExists(name)) {
@@ -143,6 +185,12 @@ public class Chip
         return this;
     }
 
+    /**
+     * Adds a new input pin to this chip.
+     *
+     * @param newPin The new pin to add.
+     * @return This chip for chaining.
+     */
     public Chip addInput(Pin newPin)
     {
         if(pinNameExists(newPin.name)) {
@@ -155,6 +203,12 @@ public class Chip
         return this;
     }
 
+    /**
+     * Adds an output pin to this chip.
+     *
+     * @param name The name of the output pin.
+     * @return This chip for chaining.
+     */
     public Chip addOutput(String name)
     {
         if(pinNameExists(name)) {
@@ -168,6 +222,12 @@ public class Chip
         return this;
     }
 
+    /**
+     * Adds an output pin to this chip.
+     *
+     * @param newPin The pin to add.
+     * @return This chip for chaining.
+     */
     public Chip addOutput(Pin newPin)
     {
         if(pinNameExists(newPin.name)) {
@@ -180,12 +240,24 @@ public class Chip
         return this;
     }
 
+    /**
+     * Adds a new internal chip to this chip.
+     *
+     * @param chip The new chip to add.
+     * @return This chip for chaining.
+     */
     public Chip addChip(Chip chip)
     {
         chips.add(chip);
         return this;
     }
 
+    /**
+     * Gets an internal chip by name.
+     *
+     * @param name The name of the chip to find.
+     * @return The found chip or null if no chip was found.
+     */
     public Chip getChip(String name)
     {
         for(Chip chip: chips) {
@@ -197,6 +269,12 @@ public class Chip
         return null;
     }
 
+    /**
+     * Gets an input pin by name.
+     *
+     * @param name The name of the pin to get.
+     * @return The found pin or null if none was found.
+     */
     public Pin getInput(String name)
     {
         for(Pin p: iPins) {
@@ -208,6 +286,12 @@ public class Chip
         return null;
     }
 
+    /**
+     * Gets an output pin by name.
+     *
+     * @param name The name of the pin to get.
+     * @return The found pin or null if none was found.
+     */
     public Pin getOutput(String name)
     {
         for(Pin p: oPins) {
@@ -219,6 +303,12 @@ public class Chip
         return null;
     }
 
+    /**
+     * Gets a pin by name.
+     *
+     * @param name The name of the pin to get.
+     * @return The found pin or null if none was found.
+     */
     public Pin getPin(String name)
     {
         for(Pin p: allPins) {
@@ -234,6 +324,12 @@ public class Chip
         return dMode;
     }
 
+    /**
+     * Checks if a pin with a name already exists.
+     *
+     * @param name The name to search for.
+     * @return True if found, false if not.
+     */
     private boolean pinNameExists(String name) {
         for(Pin pin: allPins) {
             if(pin.name.equals(name)) {
