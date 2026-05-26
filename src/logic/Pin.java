@@ -12,6 +12,7 @@ public class Pin
     public String name;
     public PINMODE mode;
     public boolean activated;
+    public Pin connectedIn;
     public ArrayList<Pin> connectionsOut = new ArrayList<>();
     public Chip chip;
 

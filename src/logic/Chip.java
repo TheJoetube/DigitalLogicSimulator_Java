@@ -115,6 +115,7 @@ public class Chip
         for(Pin p: getChip(endChip).iPins) {
             if(p.name.equals(endPin)) {
                 start.connectionsOut.add(p);
+                p.connectedIn = start;
                 return this;
             }
         }
@@ -136,6 +137,7 @@ public class Chip
         for(Pin p: oPins) {
             if(p.name.equals(endPin)) {
                 start.getOutput(startPin).connectionsOut.add(p);
+                p.connectedIn = start.getOutput(startPin);
                 return this;
             }
         }
@@ -159,6 +161,7 @@ public class Chip
         for(Pin p: end.iPins) {
             if(p.name.equals(endPin)) {
                 start.getOutput(startPin).connectionsOut.add(end.getInput(endPin));
+                end.getInput(endPin).connectedIn = start.getOutput(startPin);
                 return this;
             }
         }

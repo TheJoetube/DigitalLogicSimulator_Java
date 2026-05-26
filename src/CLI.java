@@ -1,4 +1,5 @@
 import logic.Chip;
+import logic.Pin;
 import util.ConsoleColors;
 import util.Logger;
 import util.Utils;
@@ -211,10 +212,38 @@ public class CLI
                     /* todo */
                     break;
                 case ".addpin":
-                    /* todo */
+                    if(!curDirectory.equals(ROOTDIR)) {
+                        String fArg1 = input.get(ARG1).toLowerCase();
+                        Chip current = getChipAtCurrentDir(curDirectory);
+                        if(!fArg1.equals("-i") && !fArg1.equals("-o")) {
+                            System.out.println("Invalid argument for: '-i/-o'.");
+                            break;
+                        } else {
+                            if(fArg1.equals("-i")) {
+                                current.addInput(input.get(ARG2));
+                            } else {
+                                current.addOutput(input.get(ARG2));
+                            }
+                        }
+                    } else {
+                        System.out.println("Please move into a chip directory first.");
+                    }
                     break;
                 case ".delpin":
-                    /* todo */
+                    if(!curDirectory.equals(ROOTDIR)) {
+                        Chip current = getChipAtCurrentDir(curDirectory);
+                        Pin foundPin =  current.getPin(input.get(ARG1));
+                        if(foundPin != null) {
+                            foundPin.connectedIn.connectionsOut.remove(foundPin);
+                            for(Pin connected: foundPin.connectionsOut) {
+                                connected.connectedIn = null;
+                            }
+                        } else {
+                            System.out.println("No Pin with name: '" + input.get(ARG1) + "'.");
+                        }
+                    } else {
+                        System.out.println("Please move into a chip directory first.");
+                    }
                     break;
                 case ".save":
                     editor.saveAll();
